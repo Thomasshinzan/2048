@@ -1,6 +1,6 @@
 const MODES = {
     classic: { size: 4, holeCount: 0 },
-    holes: { size: 6, holeCount: 6 }
+    holes: { size: 6, holeCount: 9 }
 };
 let mode = "classic";
 let SIZE = MODES.classic.size;
