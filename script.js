@@ -1,8 +1,20 @@
-const SIZE = 4;
+const MODES = {
+    classic: { size: 4, holeCount: 0 },
+    holes: { size: 6, holeCount: 6 }
+};
+let mode = "classic";
+let SIZE = MODES.classic.size;
+let holeSet = new Set(); // 穴マス "r,c" の集合（穴モードのみ）
 const PAD = 10;   // 盤面の内側余白(px)
 const GAP = 10;   // マス間隔(px)
-const SAVE_KEY = "mergeGameSaveV1";
-const BEST_KEY = "mergeGameHighScore";
+const SAVE_KEY_BASE = "powerOfTwoSaveV2";
+const BEST_KEY_BASE = "powerOfTwoBestV2";
+const MODE_KEY = "powerOfTwoMode";
+const LEGACY_SAVE_KEY = "mergeGameSaveV1";
+const LEGACY_BEST_KEY = "mergeGameHighScore";
+
+function saveKey() { return SAVE_KEY_BASE + "_" + mode; }
+function bestKey() { return BEST_KEY_BASE + "_" + mode; }
 
 let grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null)); // タイル {id, val, r, c, el} または null
 let score = 0;
@@ -21,44 +33,49 @@ const scorePop = document.getElementById("score-pop");
 const gameOverScreen = document.getElementById("game-over-screen");
 const winScreen = document.getElementById("win-screen");
 const undoBtn = document.getElementById("undo-btn");
+const modeClassicBtn = document.getElementById("mode-classic");
+const modeHolesBtn = document.getElementById("mode-holes");
 
 // === PURE LOGIC START ===
 // 盤面(valuesではなくタイル参照)に対する移動計算。DOMに触れない純粋関数。
 // 戻り値: { moved, gained, moves: [{tile, toR, toC}], merges: [{target, source}], resultGrid }
 // マージ先タイルには pendingVal（確定後の値）がセットされる。確定時に val へ反映すること。
-function computeMove(gridState, direction) {
+function computeMove(gridState, direction, holes) {
+    const size = gridState.length;
+    const holeSet = holes || new Set();
     const lines = [];
     if (direction === "Left" || direction === "Right") {
-        for (let r = 0; r < SIZE; r++) {
+        for (let r = 0; r < size; r++) {
             const line = [];
-            for (let i = 0; i < SIZE; i++) line.push([r, direction === "Left" ? i : SIZE - 1 - i]);
+            for (let i = 0; i < size; i++) line.push([r, direction === "Left" ? i : size - 1 - i]);
             lines.push(line);
         }
     } else {
-        for (let c = 0; c < SIZE; c++) {
+        for (let c = 0; c < size; c++) {
             const line = [];
-            for (let i = 0; i < SIZE; i++) line.push([direction === "Up" ? i : SIZE - 1 - i, c]);
+            for (let i = 0; i < size; i++) line.push([direction === "Up" ? i : size - 1 - i, c]);
             lines.push(line);
         }
     }
 
-    const resultGrid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+    const resultGrid = Array.from({ length: size }, () => Array(size).fill(null));
     const moves = [];
     const merges = [];
     let gained = 0;
     let moved = false;
 
-    for (const line of lines) {
-        const tilesInLine = [];
-        for (const [r, c] of line) {
-            if (gridState[r][c] !== null) tilesInLine.push(gridState[r][c]);
+    // 穴で区切られた1区画（セグメント）の中だけでスライド＆マージする
+    function slideSegment(segment) {
+        const tilesInSeg = [];
+        for (const [r, c] of segment) {
+            if (gridState[r][c] !== null) tilesInSeg.push(gridState[r][c]);
         }
         let slot = 0;
         let lastPlaced = null;
         let lastMerged = false;
-        for (const tile of tilesInLine) {
+        for (const tile of tilesInSeg) {
             if (lastPlaced !== null && !lastMerged && lastPlaced.val === tile.val) {
-                const [tr, tc] = line[slot - 1];
+                const [tr, tc] = segment[slot - 1];
                 merges.push({ target: lastPlaced, source: tile });
                 moves.push({ tile: tile, toR: tr, toC: tc });
                 lastPlaced.pendingVal = lastPlaced.val * 2;
@@ -66,7 +83,7 @@ function computeMove(gridState, direction) {
                 lastMerged = true;
                 moved = true;
             } else {
-                const [tr, tc] = line[slot];
+                const [tr, tc] = segment[slot];
                 resultGrid[tr][tc] = tile;
                 moves.push({ tile: tile, toR: tr, toC: tc });
                 if (tile.r !== tr || tile.c !== tc) moved = true;
@@ -76,19 +93,37 @@ function computeMove(gridState, direction) {
             }
         }
     }
+
+    for (const line of lines) {
+        let segment = [];
+        for (const [r, c] of line) {
+            if (holeSet.has(r + "," + c)) {
+                slideSegment(segment);
+                segment = [];
+            } else {
+                segment.push([r, c]);
+            }
+        }
+        slideSegment(segment);
+    }
     return { moved: moved, gained: gained, moves: moves, merges: merges, resultGrid: resultGrid };
 }
 
-// 値だけの盤面から「動ける手があるか」を判定する
-function hasAnyMove(values) {
-    for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-            if (values[r][c] === 0) return true;
-            if (c < SIZE - 1 && values[r][c] === values[r][c + 1]) return true;
-            if (r < SIZE - 1 && values[r][c] === values[r + 1][c]) return true;
-        }
+// 値だけの盤面から「動ける手があるか」を判定する（computeMove で4方向を試す）
+function hasAnyMove(values, holes) {
+    const grid = values.map((row, r) => row.map((v, c) => (v > 0 ? { val: v, r: r, c: c } : null)));
+    return ["Left", "Right", "Up", "Down"].some(d => computeMove(grid, d, holes).moved);
+}
+
+// 穴マスをランダムに生成する
+function generateHoles(count, size) {
+    const set = new Set();
+    while (set.size < count) {
+        const r = Math.floor(Math.random() * size);
+        const c = Math.floor(Math.random() * size);
+        set.add(r + "," + c);
     }
-    return false;
+    return set;
 }
 // === PURE LOGIC END ===
 
@@ -100,8 +135,10 @@ function valuesGrid() {
 function layout() {
     const w = boardElement.clientWidth;
     cellSize = (w - PAD * 2 - GAP * (SIZE - 1)) / SIZE;
-    // 背景マスを敷く
-    if (boardElement.querySelectorAll(".cell-bg").length === 0) {
+    // 背景マスを敷く（マス数が現在の盤面サイズと違う場合は作り直す）
+    const existingBg = boardElement.querySelectorAll(".cell-bg");
+    if (existingBg.length !== SIZE * SIZE) {
+        existingBg.forEach(el => el.remove());
         for (let r = 0; r < SIZE; r++) {
             for (let c = 0; c < SIZE; c++) {
                 const bg = document.createElement("div");
@@ -112,6 +149,7 @@ function layout() {
     }
     boardElement.querySelectorAll(".cell-bg").forEach((bg, i) => {
         const r = Math.floor(i / SIZE), c = i % SIZE;
+        bg.classList.toggle("cell-hole", holeSet.has(r + "," + c));
         bg.style.width = cellSize + "px";
         bg.style.height = cellSize + "px";
         bg.style.transform = `translate(${PAD + c * (cellSize + GAP)}px, ${PAD + r * (cellSize + GAP)}px)`;
@@ -164,7 +202,8 @@ function removeTile(tile) {
 
 // ---- ゲーム状態 ----
 function loadHighScore() {
-    const saved = localStorage.getItem(BEST_KEY);
+    let saved = localStorage.getItem(bestKey());
+    if (saved === null && mode === "classic") saved = localStorage.getItem(LEGACY_BEST_KEY);
     highScore = saved ? parseInt(saved) : 0;
     highScoreDisplay.textContent = highScore;
 }
@@ -175,7 +214,7 @@ function addScore(points) {
     if (score > highScore) {
         highScore = score;
         highScoreDisplay.textContent = highScore;
-        localStorage.setItem(BEST_KEY, highScore);
+        localStorage.setItem(bestKey(), highScore);
     }
     if (points > 0) {
         scorePop.textContent = "+" + points;
@@ -186,12 +225,12 @@ function addScore(points) {
 }
 
 function saveGame() {
-    const data = { values: valuesGrid(), score: score, won: won, over: isGameOver };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    const data = { values: valuesGrid(), score: score, won: won, over: isGameOver, holes: [...holeSet] };
+    localStorage.setItem(saveKey(), JSON.stringify(data));
 }
 
 function clearSave() {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(saveKey());
 }
 
 function updateUndoBtn() {
@@ -213,7 +252,7 @@ function spawnNumber() {
     const emptyCells = [];
     for (let r = 0; r < SIZE; r++) {
         for (let c = 0; c < SIZE; c++) {
-            if (grid[r][c] === null) emptyCells.push({ r, c });
+            if (grid[r][c] === null && !holeSet.has(r + "," + c)) emptyCells.push({ r, c });
         }
     }
     if (emptyCells.length === 0) return;
@@ -231,6 +270,9 @@ function initGame() {
     snapshot = null;
     score = 0;
     scoreDisplay.textContent = score;
+    const holeCount = MODES[mode].holeCount;
+    holeSet = holeCount > 0 ? generateHoles(holeCount, SIZE) : new Set();
+    layout();
     buildFromValues(Array.from({ length: SIZE }, () => Array(SIZE).fill(0)));
     spawnNumber();
     spawnNumber();
@@ -238,29 +280,65 @@ function initGame() {
     saveGame();
 }
 
+// 現在のモードのセーブを復元する。復元できたら true
+function restoreSave() {
+    try {
+        let raw = localStorage.getItem(saveKey());
+        if (!raw && mode === "classic") raw = localStorage.getItem(LEGACY_SAVE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !data.values || data.values.length !== SIZE) return false;
+        if (!data.values.some(row => row.some(v => v > 0))) return false;
+        const need = MODES[mode].holeCount;
+        if (need > 0) {
+            if (!Array.isArray(data.holes) || data.holes.length !== need) return false;
+            holeSet = new Set(data.holes);
+        } else {
+            holeSet = new Set();
+        }
+        score = data.score || 0;
+        won = !!data.won;
+        isGameOver = !!data.over;
+        scoreDisplay.textContent = score;
+        layout();
+        buildFromValues(data.values);
+        gameOverScreen.classList.toggle("active", isGameOver);
+        winScreen.classList.remove("active");
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function updateModeButtons() {
+    modeClassicBtn.classList.toggle("active", mode === "classic");
+    modeHolesBtn.classList.toggle("active", mode === "holes");
+}
+
+// モード切替: 現在のモードの続きは保存済みなので、切替先の続きから再開する
+function setMode(newMode) {
+    if (!MODES[newMode] || newMode === mode || animating) return;
+    saveGame();
+    mode = newMode;
+    localStorage.setItem(MODE_KEY, mode);
+    SIZE = MODES[mode].size;
+    boardElement.classList.toggle("size-6", SIZE === 6);
+    updateModeButtons();
+    snapshot = null;
+    loadHighScore();
+    if (!restoreSave()) initGame();
+    updateUndoBtn();
+}
+
 // セーブデータがあれば復元、なければ新規開始
 function startGame() {
+    const savedMode = localStorage.getItem(MODE_KEY);
+    if (savedMode && MODES[savedMode]) mode = savedMode;
+    SIZE = MODES[mode].size;
+    boardElement.classList.toggle("size-6", SIZE === 6);
+    updateModeButtons();
     loadHighScore();
-    layout();
-    let restored = false;
-    try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) {
-            const data = JSON.parse(raw);
-            if (data && data.values && data.values.some(row => row.some(v => v > 0))) {
-                score = data.score || 0;
-                won = !!data.won;
-                isGameOver = !!data.over;
-                scoreDisplay.textContent = score;
-                buildFromValues(data.values);
-                if (isGameOver) gameOverScreen.classList.add("active");
-                restored = true;
-            }
-        }
-    } catch (e) {
-        restored = false;
-    }
-    if (!restored) initGame();
+    if (!restoreSave()) initGame();
     updateUndoBtn();
 }
 
@@ -269,7 +347,7 @@ function move(direction) {
     if (isGameOver || animating) return;
     if (winScreen.classList.contains("active")) return;
 
-    const res = computeMove(grid, direction);
+    const res = computeMove(grid, direction, holeSet);
     if (!res.moved) return;
 
     // Undo用に移動前の状態を保存
@@ -328,7 +406,7 @@ function keepGoing() {
 }
 
 function checkGameOver() {
-    if (hasAnyMove(valuesGrid())) return;
+    if (hasAnyMove(valuesGrid(), holeSet)) return;
     isGameOver = true;
     if (!winScreen.classList.contains("active")) {
         gameOverScreen.classList.add("active");

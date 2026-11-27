@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Power of Two</title>
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -21,6 +21,11 @@
                 <span id="highscore-display">0</span>
             </div>
         </div>
+    </div>
+
+    <div class="mode-row">
+        <button class="mode-btn" id="mode-classic" onclick="setMode('classic')">クラシック 4×4</button>
+        <button class="mode-btn" id="mode-holes" onclick="setMode('holes')">穴あき 6×6</button>
     </div>
 
     <div class="board-container">
@@ -48,6 +53,6 @@
         <button class="restart-btn" id="undo-btn" onclick="undoMove()" disabled>Undo</button>
     </div>
 
-    <script src="script.js?v=1"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>
