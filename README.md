@@ -5,7 +5,7 @@
 
 **▶ プレイはこちら: https://thomasshinzan.github.io/2048/**
 
-![Power of Two - 穴あきモードのプレイ画面](screenshot.png)
+![Power of Two - アドバンスモードのプレイ画面](screenshot.png)
 
 ## 遊び方
 
@@ -20,7 +20,7 @@
 | モード | 内容 |
 |---|---|
 | クラシック 4×4 | ふつうの2048 |
-| 穴あき 6×6 | 6×6盤面に毎回ランダムで穴が9個。タイルは穴に入れず、穴で区切られた区間の中でだけ滑ります。スコアアタック向け |
+| アドバンス 6×6 | 6×6盤面に毎回ランダムで穴が9個。タイルは穴に入れず、穴で区切られた区間の中でだけ滑ります。スコアアタック向け |
 
 ## 特徴
 
@@ -30,4 +30,4 @@
 
 ---
 
-A 2048 puzzle game with a twist — classic 4×4 mode plus a 6×6 mode with 9 random holes that split the board into segments. Play in your browser, no install needed.
+A 2048 puzzle game with a twist — classic 4×4 mode plus an "Advance" 6×6 mode with 9 random holes that split the board into segments. Play in your browser, no install needed.
