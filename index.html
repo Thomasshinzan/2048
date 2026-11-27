@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Merge Game</title>
+    <title>Power of Two</title>
     <style>
         :root {
             --bg-color: #faf8ef;
@@ -22,38 +22,40 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            min-height: 100vh;
+            padding: 14px 0;
+            box-sizing: border-box;
             touch-action: none;
             -webkit-user-select: none;
             user-select: none;
         }
 
-        /* ヘッダー周りのレイアウト */
+        /* ヘッダー（タイトル＋スコア）は盤面の上、ボタン類は盤面の下に配置 */
         .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
             width: 90vw;
-            max-width: 420px; /* 盤面の最大幅(400px)＋padding分(20px)に合わせる */
-            margin-bottom: 20px;
-        }
-
-        .header-left {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
+            max-width: 420px;
+            margin-bottom: 12px;
         }
 
         h1 {
             color: var(--text-dark);
-            margin: 0;
-            font-size: 1.8rem;
+            margin: 0 0 10px 0;
+            font-size: 2rem;
             line-height: 1;
+            text-align: center;
         }
 
-        .btn-row {
+        .controls {
             display: flex;
-            gap: 8px;
+            gap: 10px;
+            width: 90vw;
+            max-width: 420px;
+            margin-top: 14px;
+        }
+
+        .controls .restart-btn {
+            flex: 1;
+            padding: 12px 15px;
         }
 
         /* ボタンの装飾 */
@@ -81,6 +83,10 @@
         .scores {
             display: flex;
             gap: 10px;
+        }
+
+        .scores .score-box {
+            flex: 1;
         }
 
         .score-box {
@@ -253,13 +259,7 @@
 <body>
 
     <div class="header">
-        <div class="header-left">
-            <h1>Merge Game</h1>
-            <div class="btn-row">
-                <button class="restart-btn" onclick="initGame()">New Game</button>
-                <button class="restart-btn" id="undo-btn" onclick="undoMove()" disabled>Undo</button>
-            </div>
-        </div>
+        <h1>Power of Two</h1>
         <div class="scores">
             <div class="score-box">
                 SCORE
@@ -291,6 +291,11 @@
                 <button class="restart-btn" onclick="initGame()">Try Again</button>
             </div>
         </div>
+    </div>
+
+    <div class="controls">
+        <button class="restart-btn" onclick="initGame()">New Game</button>
+        <button class="restart-btn" id="undo-btn" onclick="undoMove()" disabled>Undo</button>
     </div>
 
     <script>
@@ -491,7 +496,7 @@
         }
 
         function updateUndoBtn() {
-            undoBtn.disabled = !snapshot || animating;
+            undoBtn.disabled = !snapshot;
         }
 
         function buildFromValues(values) {
