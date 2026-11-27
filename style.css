@@ -1,0 +1,249 @@
+:root {
+    --bg-color: #faf8ef;
+    --board-bg: #bbada0;
+    --cell-empty: #cdc1b4;
+    --text-dark: #776e65;
+    --text-light: #f9f6f2;
+    --btn-bg: #8f7a66;
+}
+
+body {
+    font-family: "Clear Sans", "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-color);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 14px 0;
+    box-sizing: border-box;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* ヘッダー（タイトル＋スコア）は盤面の上、ボタン類は盤面の下に配置 */
+.header {
+    width: 90vw;
+    max-width: 420px;
+    margin-bottom: 12px;
+}
+
+h1 {
+    color: var(--text-dark);
+    margin: 0 0 10px 0;
+    font-size: 2rem;
+    line-height: 1;
+    text-align: center;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    width: 90vw;
+    max-width: 420px;
+    margin-top: 14px;
+}
+
+.controls .restart-btn {
+    flex: 1;
+    padding: 12px 15px;
+}
+
+/* ボタンの装飾 */
+.restart-btn {
+    background-color: var(--btn-bg);
+    color: var(--text-light);
+    border: none;
+    border-radius: 5px;
+    padding: 8px 15px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.restart-btn:active {
+    background-color: var(--text-dark);
+}
+
+.restart-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.scores {
+    display: flex;
+    gap: 10px;
+}
+
+.scores .score-box {
+    flex: 1;
+}
+
+.score-box {
+    position: relative;
+    background-color: var(--board-bg);
+    color: var(--bg-color);
+    padding: 5px 15px;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.2;
+    min-width: 60px;
+}
+
+.score-box span {
+    display: block;
+    font-size: 1.2rem;
+    color: white;
+    margin-top: 2px;
+}
+
+/* スコア加算ポップ（+128 のように浮き出て消える） */
+.score-pop {
+    position: absolute;
+    right: 8px;
+    top: 2px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--text-dark);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.score-pop.show {
+    animation: score-pop-rise 0.7s ease-out;
+}
+
+@keyframes score-pop-rise {
+    0% { opacity: 0; transform: translateY(6px); }
+    20% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-22px); }
+}
+
+/* 盤面とゲームオーバー画面の親コンテナ */
+.board-container {
+    position: relative;
+    width: 90vw;
+    max-width: 420px;
+}
+
+#game-board {
+    position: relative;
+    background-color: var(--board-bg);
+    border-radius: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1;
+}
+
+/* 背景の空マス */
+.cell-bg {
+    position: absolute;
+    background-color: var(--cell-empty);
+    border-radius: 5px;
+}
+
+/* 動くタイル */
+.tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--text-dark);
+    background: #eee4da;
+    transition: transform 0.12s ease-in-out;
+    will-change: transform;
+}
+
+.tile.no-anim {
+    transition: none;
+}
+
+/* 出現時のスケールイン */
+.tile.appear {
+    animation: tile-appear 0.15s ease 0.08s backwards;
+}
+
+@keyframes tile-appear {
+    from { scale: 0; }
+    to { scale: 1; }
+}
+
+/* マージ時のポップ */
+.tile.pop {
+    animation: tile-pop 0.2s ease;
+}
+
+@keyframes tile-pop {
+    0% { scale: 1; }
+    40% { scale: 1.18; }
+    100% { scale: 1; }
+}
+
+.tile[data-val="2"] { background: #eee4da; }
+.tile[data-val="4"] { background: #ede0c8; }
+.tile[data-val="8"] { background: #f2b179; color: var(--text-light); }
+.tile[data-val="16"] { background: #f59563; color: var(--text-light); }
+.tile[data-val="32"] { background: #f67c5f; color: var(--text-light); }
+.tile[data-val="64"] { background: #f65e3b; color: var(--text-light); }
+.tile[data-val="128"] { background: #edcf72; color: var(--text-light); font-size: 1.5rem; }
+.tile[data-val="256"] { background: #edcc61; color: var(--text-light); font-size: 1.5rem; }
+.tile[data-val="512"] { background: #edc850; color: var(--text-light); font-size: 1.5rem; }
+.tile[data-val="1024"] { background: #edc53f; color: var(--text-light); font-size: 1.2rem; }
+.tile[data-val="2048"] { background: #edc22e; color: var(--text-light); font-size: 1.2rem; box-shadow: 0 0 18px 4px rgba(237, 194, 46, 0.55); }
+.tile[data-val="4096"] { background: #3c3a33; color: var(--text-light); font-size: 1.2rem; }
+.tile[data-val="8192"] { background: #3c3a33; color: var(--text-light); font-size: 1.2rem; box-shadow: 0 0 18px 4px rgba(60, 58, 51, 0.6); }
+.tile.tile-super { background: #3c3a33; color: #edc22e; font-size: 1rem; box-shadow: 0 0 22px 6px rgba(237, 194, 46, 0.45); }
+
+/* ゲームオーバー／クリア時の半透明オーバーレイ */
+.overlay-screen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(238, 228, 218, 0.85);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none; /* 非表示時はクリック判定を無効化 */
+    transition: opacity 0.3s ease;
+}
+
+.overlay-screen.active {
+    opacity: 1;
+    pointer-events: auto; /* 表示時にクリックを有効化 */
+}
+
+.overlay-screen p {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--text-dark);
+    margin: 0 0 20px 0;
+}
+
+#win-screen {
+    z-index: 21;
+    background: rgba(237, 194, 46, 0.35);
+}
+
+#win-screen p {
+    color: #8f6d1d;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.overlay-btns {
+    display: flex;
+    gap: 10px;
+}
