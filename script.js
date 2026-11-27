@@ -33,8 +33,11 @@ const scorePop = document.getElementById("score-pop");
 const gameOverScreen = document.getElementById("game-over-screen");
 const winScreen = document.getElementById("win-screen");
 const undoBtn = document.getElementById("undo-btn");
-const modeClassicBtn = document.getElementById("mode-classic");
-const modeHolesBtn = document.getElementById("mode-holes");
+const titleScreen = document.getElementById("title-screen");
+const titleBestClassic = document.getElementById("best-classic");
+const titleBestHoles = document.getElementById("best-holes");
+const titleContClassic = document.getElementById("cont-classic");
+const titleContHoles = document.getElementById("cont-holes");
 
 // === PURE LOGIC START ===
 // 盤面(valuesではなくタイル参照)に対する移動計算。DOMに触れない純粋関数。
@@ -310,9 +313,43 @@ function restoreSave() {
     }
 }
 
-function updateModeButtons() {
-    modeClassicBtn.classList.toggle("active", mode === "classic");
-    modeHolesBtn.classList.toggle("active", mode === "holes");
+// ---- タイトル画面 ----
+function bestForMode(m) {
+    let saved = localStorage.getItem(BEST_KEY_BASE + "_" + m);
+    if (saved === null && m === "classic") saved = localStorage.getItem(LEGACY_BEST_KEY);
+    return saved ? parseInt(saved) : 0;
+}
+
+function hasSaveForMode(m) {
+    let raw = localStorage.getItem(SAVE_KEY_BASE + "_" + m);
+    if (!raw && m === "classic") raw = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (!raw) return false;
+    try {
+        const d = JSON.parse(raw);
+        return !!(d && d.values && d.values.some(row => row.some(v => v > 0)));
+    } catch (e) {
+        return false;
+    }
+}
+
+function refreshTitleInfo() {
+    titleBestClassic.textContent = "BEST " + bestForMode("classic");
+    titleBestHoles.textContent = "BEST " + bestForMode("holes");
+    titleContClassic.textContent = hasSaveForMode("classic") ? "▶ つづきから" : "はじめから";
+    titleContHoles.textContent = hasSaveForMode("holes") ? "▶ つづきから" : "はじめから";
+}
+
+function showTitle() {
+    saveGame();
+    refreshTitleInfo();
+    titleScreen.classList.add("active");
+}
+
+// タイトル画面でモードを選んだとき
+function selectMode(newMode) {
+    if (!MODES[newMode]) return;
+    if (newMode !== mode) setMode(newMode);
+    titleScreen.classList.remove("active");
 }
 
 // モード切替: 現在のモードの続きは保存済みなので、切替先の続きから再開する
@@ -323,7 +360,6 @@ function setMode(newMode) {
     localStorage.setItem(MODE_KEY, mode);
     SIZE = MODES[mode].size;
     boardElement.classList.toggle("size-6", SIZE === 6);
-    updateModeButtons();
     snapshot = null;
     loadHighScore();
     if (!restoreSave()) initGame();
@@ -336,15 +372,16 @@ function startGame() {
     if (savedMode && MODES[savedMode]) mode = savedMode;
     SIZE = MODES[mode].size;
     boardElement.classList.toggle("size-6", SIZE === 6);
-    updateModeButtons();
     loadHighScore();
     if (!restoreSave()) initGame();
     updateUndoBtn();
+    showTitle();
 }
 
 // ---- 移動 ----
 function move(direction) {
     if (isGameOver || animating) return;
+    if (titleScreen.classList.contains("active")) return;
     if (winScreen.classList.contains("active")) return;
 
     const res = computeMove(grid, direction, holeSet);
@@ -415,6 +452,7 @@ function checkGameOver() {
 
 function undoMove() {
     if (animating || !snapshot) return;
+    if (titleScreen.classList.contains("active")) return;
     const s = snapshot;
     snapshot = null;
     score = s.score;

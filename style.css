@@ -165,32 +165,109 @@ h1 {
 #game-board.size-6 .tile[data-val="8192"] { font-size: 0.78rem; }
 #game-board.size-6 .tile.tile-super { font-size: 0.62rem; }
 
-/* モード切替ボタン */
-.mode-row {
+/* タイトル画面 */
+#title-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-color);
     display: flex;
-    gap: 10px;
-    width: 90vw;
-    max-width: 420px;
-    margin-bottom: 12px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    z-index: 100;
 }
 
-.mode-btn {
-    flex: 1;
-    padding: 9px 10px;
-    font-size: 0.95rem;
+#title-screen.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.title-logo {
+    font-size: 2.9rem;
     font-weight: bold;
     color: var(--text-dark);
-    background: #eee4da;
-    border: 2px solid #bbada0;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
+    text-align: center;
+    line-height: 1.1;
 }
 
-.mode-btn.active {
-    background: #8f7a66;
-    border-color: #8f7a66;
-    color: #f9f6f2;
+.title-tiles {
+    display: flex;
+    gap: 8px;
+}
+
+.title-tiles span {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1.15rem;
+    color: var(--text-dark);
+    background: #eee4da;
+}
+
+.title-tiles span:nth-child(2) { background: #f2b179; color: var(--text-light); }
+.title-tiles span:nth-child(3) { background: #f65e3b; color: var(--text-light); }
+.title-tiles span:nth-child(4) { background: #edcf72; color: var(--text-light); }
+.title-tiles span:nth-child(5) { background: #edc22e; color: var(--text-light); font-size: 0.78rem; }
+
+.title-modes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(90vw, 380px);
+}
+
+.title-mode-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 14px 16px;
+    background: #eee4da;
+    border: 2px solid #bbada0;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+}
+
+.title-mode-btn:active {
+    background: #e3d5c3;
+}
+
+.tm-name {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--text-dark);
+}
+
+.tm-desc {
+    font-size: 0.85rem;
+    color: #776e65;
+}
+
+.tm-meta {
+    display: flex;
+    gap: 14px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #8f7a66;
+    margin-top: 4px;
+}
+
+.title-help {
+    font-size: 0.85rem;
+    color: #776e65;
+    margin: 0;
 }
 
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Power of Two</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -21,11 +21,6 @@
                 <span id="highscore-display">0</span>
             </div>
         </div>
-    </div>
-
-    <div class="mode-row">
-        <button class="mode-btn" id="mode-classic" onclick="setMode('classic')">クラシック 4×4</button>
-        <button class="mode-btn" id="mode-holes" onclick="setMode('holes')">穴あき 6×6</button>
     </div>
 
     <div class="board-container">
@@ -51,8 +46,27 @@
     <div class="controls">
         <button class="restart-btn" onclick="initGame()">New Game</button>
         <button class="restart-btn" id="undo-btn" onclick="undoMove()" disabled>Undo</button>
+        <button class="restart-btn" onclick="showTitle()">タイトル</button>
     </div>
 
-    <script src="script.js?v=2"></script>
+    <div id="title-screen">
+        <div class="title-logo">Power of Two</div>
+        <div class="title-tiles"><span>2</span><span>8</span><span>64</span><span>128</span><span>2048</span></div>
+        <div class="title-modes">
+            <button class="title-mode-btn" onclick="selectMode('classic')">
+                <span class="tm-name">クラシック 4×4</span>
+                <span class="tm-desc">ふつうの2048</span>
+                <span class="tm-meta"><span id="best-classic">BEST 0</span><span id="cont-classic">はじめから</span></span>
+            </button>
+            <button class="title-mode-btn" onclick="selectMode('holes')">
+                <span class="tm-name">穴あき 6×6</span>
+                <span class="tm-desc">穴6個のスコアアタック</span>
+                <span class="tm-meta"><span id="best-holes">BEST 0</span><span id="cont-holes">はじめから</span></span>
+            </button>
+        </div>
+        <p class="title-help">矢印キー / スワイプでタイルを動かそう</p>
+    </div>
+
+    <script src="script.js?v=3"></script>
 </body>
 </html>
