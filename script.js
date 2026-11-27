@@ -510,3 +510,31 @@ function handleSwipe(startX, startY, endX, endY) {
 window.addEventListener("resize", layout);
 
 startGame();
+
+// ---- アクセスカウンタ（外部サービスが落ちていてもゲームに影響しないよう、失敗時は静かに隠す） ----
+(function initPlayCounter() {
+    try {
+        if (!/github\.io$/.test(location.hostname)) return;
+        const NS = "thomasshinzan-power-of-two";
+        const els = [document.getElementById("play-count"), document.getElementById("play-count-title")];
+        const show = (n) => {
+            if (typeof n !== "number") return;
+            for (const el of els) {
+                if (!el) continue;
+                el.textContent = "👀 このゲームが開かれた回数: " + n.toLocaleString();
+                el.style.display = "block";
+            }
+        };
+        const counted = sessionStorage.getItem("potCounted");
+        const url = "https://abacus.jasoncameron.dev/" + (counted ? "get" : "hit") + "/" + NS + "/visits";
+        fetch(url)
+            .then(r => r.json())
+            .then(d => {
+                show(d && d.value);
+                if (!counted) sessionStorage.setItem("potCounted", "1");
+            })
+            .catch(() => {});
+    } catch (e) {
+        // カウンタはおまけ機能。失敗しても何もしない
+    }
+})();

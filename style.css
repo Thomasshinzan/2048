@@ -165,6 +165,18 @@ h1 {
 #game-board.size-6 .tile[data-val="8192"] { font-size: 0.78rem; }
 #game-board.size-6 .tile.tile-super { font-size: 0.62rem; }
 
+/* アクセスカウンタ */
+.play-count {
+    font-size: 0.8rem;
+    color: #a99a86;
+    margin: 10px 0 0 0;
+    text-align: center;
+}
+
+#title-screen .play-count {
+    margin: 0;
+}
+
 /* タイトル画面 */
 #title-screen {
     position: fixed;
