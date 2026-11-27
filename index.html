@@ -24,6 +24,8 @@
             justify-content: center;
             height: 100vh;
             touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         /* ヘッダー周りのレイアウト */
@@ -49,6 +51,11 @@
             line-height: 1;
         }
 
+        .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
         /* ボタンの装飾 */
         .restart-btn {
             background-color: var(--btn-bg);
@@ -59,11 +66,16 @@
             font-size: 1rem;
             font-weight: bold;
             cursor: pointer;
-            transition: background-color 0.2s;
+            transition: background-color 0.2s, opacity 0.2s;
         }
 
         .restart-btn:active {
             background-color: var(--text-dark);
+        }
+
+        .restart-btn:disabled {
+            opacity: 0.4;
+            cursor: default;
         }
 
         .scores {
@@ -72,6 +84,7 @@
         }
 
         .score-box {
+            position: relative;
             background-color: var(--board-bg);
             color: var(--bg-color);
             padding: 5px 15px;
@@ -80,6 +93,7 @@
             font-weight: bold;
             text-align: center;
             line-height: 1.2;
+            min-width: 60px;
         }
 
         .score-box span {
@@ -87,6 +101,29 @@
             font-size: 1.2rem;
             color: white;
             margin-top: 2px;
+        }
+
+        /* スコア加算ポップ（+128 のように浮き出て消える） */
+        .score-pop {
+            position: absolute;
+            right: 8px;
+            top: 2px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .score-pop.show {
+            animation: score-pop-rise 0.7s ease-out;
+        }
+
+        @keyframes score-pop-rise {
+            0% { opacity: 0; transform: translateY(6px); }
+            20% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-22px); }
         }
 
         /* 盤面とゲームオーバー画面の親コンテナ */
@@ -97,48 +134,26 @@
         }
 
         #game-board {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            grid-template-rows: repeat(4, 1fr);
-            gap: 10px;
+            position: relative;
             background-color: var(--board-bg);
-            padding: 10px;
             border-radius: 10px;
             width: 100%;
-            box-sizing: border-box; /* paddingを含めてwidthを100%にする */
+            box-sizing: border-box;
             aspect-ratio: 1 / 1;
         }
 
-        /* ゲームオーバー時の半透明オーバーレイ */
-        #game-over-screen {
+        /* 背景の空マス */
+        .cell-bg {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(238, 228, 218, 0.85);
-            border-radius: 10px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-            opacity: 0;
-            pointer-events: none; /* 非表示時はクリック判定を無効化 */
-            transition: opacity 0.3s ease;
-        }
-
-        #game-over-screen.active {
-            opacity: 1;
-            pointer-events: auto; /* 表示時にクリックを有効化 */
-        }
-
-        #game-over-screen p {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: var(--text-dark);
-            margin: 0 0 20px 0;
-        }
-
-        .tile {
             background-color: var(--cell-empty);
+            border-radius: 5px;
+        }
+
+        /* 動くタイル */
+        .tile {
+            position: absolute;
+            top: 0;
+            left: 0;
             border-radius: 5px;
             display: flex;
             justify-content: center;
@@ -146,7 +161,34 @@
             font-size: 2rem;
             font-weight: bold;
             color: var(--text-dark);
-            transition: background-color 0.15s, transform 0.1s;
+            background: #eee4da;
+            transition: transform 0.12s ease-in-out;
+            will-change: transform;
+        }
+
+        .tile.no-anim {
+            transition: none;
+        }
+
+        /* 出現時のスケールイン */
+        .tile.appear {
+            animation: tile-appear 0.15s ease 0.08s backwards;
+        }
+
+        @keyframes tile-appear {
+            from { scale: 0; }
+            to { scale: 1; }
+        }
+
+        /* マージ時のポップ */
+        .tile.pop {
+            animation: tile-pop 0.2s ease;
+        }
+
+        @keyframes tile-pop {
+            0% { scale: 1; }
+            40% { scale: 1.18; }
+            100% { scale: 1; }
         }
 
         .tile[data-val="2"] { background: #eee4da; }
@@ -155,11 +197,57 @@
         .tile[data-val="16"] { background: #f59563; color: var(--text-light); }
         .tile[data-val="32"] { background: #f67c5f; color: var(--text-light); }
         .tile[data-val="64"] { background: #f65e3b; color: var(--text-light); }
-        .tile[data-val="128"] { background: #edcf72; color: var(--text-light); font-size: 1.5rem;}
-        .tile[data-val="256"] { background: #edcc61; color: var(--text-light); font-size: 1.5rem;}
-        .tile[data-val="512"] { background: #edc850; color: var(--text-light); font-size: 1.5rem;}
-        .tile[data-val="1024"] { background: #edc53f; color: var(--text-light); font-size: 1.2rem;}
-        .tile[data-val="2048"] { background: #edc22e; color: var(--text-light); font-size: 1.2rem;}
+        .tile[data-val="128"] { background: #edcf72; color: var(--text-light); font-size: 1.5rem; }
+        .tile[data-val="256"] { background: #edcc61; color: var(--text-light); font-size: 1.5rem; }
+        .tile[data-val="512"] { background: #edc850; color: var(--text-light); font-size: 1.5rem; }
+        .tile[data-val="1024"] { background: #edc53f; color: var(--text-light); font-size: 1.2rem; }
+        .tile[data-val="2048"] { background: #edc22e; color: var(--text-light); font-size: 1.2rem; box-shadow: 0 0 18px 4px rgba(237, 194, 46, 0.55); }
+        .tile[data-val="4096"] { background: #3c3a33; color: var(--text-light); font-size: 1.2rem; }
+        .tile[data-val="8192"] { background: #3c3a33; color: var(--text-light); font-size: 1.2rem; box-shadow: 0 0 18px 4px rgba(60, 58, 51, 0.6); }
+        .tile.tile-super { background: #3c3a33; color: #edc22e; font-size: 1rem; box-shadow: 0 0 22px 6px rgba(237, 194, 46, 0.45); }
+
+        /* ゲームオーバー／クリア時の半透明オーバーレイ */
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(238, 228, 218, 0.85);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none; /* 非表示時はクリック判定を無効化 */
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay-screen.active {
+            opacity: 1;
+            pointer-events: auto; /* 表示時にクリックを有効化 */
+        }
+
+        .overlay-screen p {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            margin: 0 0 20px 0;
+        }
+
+        #win-screen {
+            z-index: 21;
+            background: rgba(237, 194, 46, 0.35);
+        }
+
+        #win-screen p {
+            color: #8f6d1d;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        .overlay-btns {
+            display: flex;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
@@ -167,12 +255,16 @@
     <div class="header">
         <div class="header-left">
             <h1>Merge Game</h1>
-            <button class="restart-btn" onclick="initGame()">New Game</button>
+            <div class="btn-row">
+                <button class="restart-btn" onclick="initGame()">New Game</button>
+                <button class="restart-btn" id="undo-btn" onclick="undoMove()" disabled>Undo</button>
+            </div>
         </div>
         <div class="scores">
             <div class="score-box">
                 SCORE
                 <span id="score-display">0</span>
+                <div class="score-pop" id="score-pop"></div>
             </div>
             <div class="score-box">
                 BEST
@@ -180,189 +272,395 @@
             </div>
         </div>
     </div>
-    
+
     <div class="board-container">
         <div id="game-board"></div>
+        <!-- クリア画面（初期状態では透明） -->
+        <div id="win-screen" class="overlay-screen">
+            <p>You Win!</p>
+            <div class="overlay-btns">
+                <button class="restart-btn" onclick="keepGoing()">Keep Going</button>
+                <button class="restart-btn" onclick="initGame()">New Game</button>
+            </div>
+        </div>
         <!-- ゲームオーバー画面（初期状態では透明） -->
-        <div id="game-over-screen">
+        <div id="game-over-screen" class="overlay-screen">
             <p>Game Over!</p>
-            <button class="restart-btn" onclick="initGame()">Try Again</button>
+            <div class="overlay-btns">
+                <button class="restart-btn" onclick="undoMove()">Undo</button>
+                <button class="restart-btn" onclick="initGame()">Try Again</button>
+            </div>
         </div>
     </div>
 
     <script>
         const SIZE = 4;
-        let board = [];
+        const PAD = 10;   // 盤面の内側余白(px)
+        const GAP = 10;   // マス間隔(px)
+        const SAVE_KEY = "mergeGameSaveV1";
+        const BEST_KEY = "mergeGameHighScore";
+
+        let grid = [];        // SIZE x SIZE: タイルオブジェクト {id, val, r, c, el} または null
         let score = 0;
         let highScore = 0;
-        let isGameOver = false; // ゲームオーバー状態を管理するフラグ
+        let isGameOver = false;
+        let won = false;          // このゲームで2048に到達済みか
+        let animating = false;    // スライドアニメーション中は入力をロック
+        let snapshot = null;      // Undo用: 直前の {values, score, won}
+        let nextTileId = 1;
+        let cellSize = 0;
 
         const boardElement = document.getElementById("game-board");
         const scoreDisplay = document.getElementById("score-display");
         const highScoreDisplay = document.getElementById("highscore-display");
+        const scorePop = document.getElementById("score-pop");
         const gameOverScreen = document.getElementById("game-over-screen");
+        const winScreen = document.getElementById("win-screen");
+        const undoBtn = document.getElementById("undo-btn");
 
-        // 初期化
-        function initGame() {
-            // ゲームオーバー画面を隠し、フラグをリセット
-            gameOverScreen.classList.remove("active");
-            isGameOver = false;
-
-            let savedHighScore = localStorage.getItem("mergeGameHighScore");
-            if (savedHighScore) {
-                highScore = parseInt(savedHighScore);
-                highScoreDisplay.textContent = highScore;
-            }
-
-            score = 0;
-            scoreDisplay.textContent = score;
-
-            board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-            boardElement.innerHTML = "";
-            for (let r = 0; r < SIZE; r++) {
+        // === PURE LOGIC START ===
+        // 盤面(valuesではなくタイル参照)に対する移動計算。DOMに触れない純粋関数。
+        // 戻り値: { moved, gained, moves: [{tile, toR, toC}], merges: [{target, source}], resultGrid }
+        // マージ先タイルには pendingVal（確定後の値）がセットされる。確定時に val へ反映すること。
+        function computeMove(gridState, direction) {
+            const lines = [];
+            if (direction === "Left" || direction === "Right") {
+                for (let r = 0; r < SIZE; r++) {
+                    const line = [];
+                    for (let i = 0; i < SIZE; i++) line.push([r, direction === "Left" ? i : SIZE - 1 - i]);
+                    lines.push(line);
+                }
+            } else {
                 for (let c = 0; c < SIZE; c++) {
-                    const tile = document.createElement("div");
-                    tile.id = `tile-${r}-${c}`;
-                    tile.classList.add("tile");
-                    boardElement.appendChild(tile);
+                    const line = [];
+                    for (let i = 0; i < SIZE; i++) line.push([direction === "Up" ? i : SIZE - 1 - i, c]);
+                    lines.push(line);
                 }
             }
-            spawnNumber();
-            spawnNumber();
-            updateBoard();
+
+            const resultGrid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+            const moves = [];
+            const merges = [];
+            let gained = 0;
+            let moved = false;
+
+            for (const line of lines) {
+                const tilesInLine = [];
+                for (const [r, c] of line) {
+                    if (gridState[r][c] !== null) tilesInLine.push(gridState[r][c]);
+                }
+                let slot = 0;
+                let lastPlaced = null;
+                let lastMerged = false;
+                for (const tile of tilesInLine) {
+                    if (lastPlaced !== null && !lastMerged && lastPlaced.val === tile.val) {
+                        const [tr, tc] = line[slot - 1];
+                        merges.push({ target: lastPlaced, source: tile });
+                        moves.push({ tile: tile, toR: tr, toC: tc });
+                        lastPlaced.pendingVal = lastPlaced.val * 2;
+                        gained += lastPlaced.pendingVal;
+                        lastMerged = true;
+                        moved = true;
+                    } else {
+                        const [tr, tc] = line[slot];
+                        resultGrid[tr][tc] = tile;
+                        moves.push({ tile: tile, toR: tr, toC: tc });
+                        if (tile.r !== tr || tile.c !== tc) moved = true;
+                        lastPlaced = tile;
+                        lastMerged = false;
+                        slot++;
+                    }
+                }
+            }
+            return { moved: moved, gained: gained, moves: moves, merges: merges, resultGrid: resultGrid };
+        }
+
+        // 値だけの盤面から「動ける手があるか」を判定する
+        function hasAnyMove(values) {
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (values[r][c] === 0) return true;
+                    if (c < SIZE - 1 && values[r][c] === values[r][c + 1]) return true;
+                    if (r < SIZE - 1 && values[r][c] === values[r + 1][c]) return true;
+                }
+            }
+            return false;
+        }
+        // === PURE LOGIC END ===
+
+        function valuesGrid() {
+            return grid.map(row => row.map(t => (t ? t.val : 0)));
+        }
+
+        // ---- レイアウト ----
+        function layout() {
+            const w = boardElement.clientWidth;
+            cellSize = (w - PAD * 2 - GAP * (SIZE - 1)) / SIZE;
+            // 背景マスを敷く
+            if (boardElement.querySelectorAll(".cell-bg").length === 0) {
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        const bg = document.createElement("div");
+                        bg.className = "cell-bg";
+                        boardElement.appendChild(bg);
+                    }
+                }
+            }
+            boardElement.querySelectorAll(".cell-bg").forEach((bg, i) => {
+                const r = Math.floor(i / SIZE), c = i % SIZE;
+                bg.style.width = cellSize + "px";
+                bg.style.height = cellSize + "px";
+                bg.style.transform = `translate(${PAD + c * (cellSize + GAP)}px, ${PAD + r * (cellSize + GAP)}px)`;
+            });
+            // 既存タイルを再配置（リサイズ時はアニメーションなし）
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const t = grid[r][c];
+                    if (t) positionTile(t, false);
+                }
+            }
+            // マージで消える途中のタイルなど grid 外のタイルも含め全要素を対象にする
+            boardElement.querySelectorAll(".tile").forEach(el => {
+                el.style.width = cellSize + "px";
+                el.style.height = cellSize + "px";
+            });
+        }
+
+        function positionTile(tile, animate) {
+            if (!animate) tile.el.classList.add("no-anim");
+            tile.el.style.width = cellSize + "px";
+            tile.el.style.height = cellSize + "px";
+            tile.el.style.transform = `translate(${PAD + tile.c * (cellSize + GAP)}px, ${PAD + tile.r * (cellSize + GAP)}px)`;
+            if (!animate) {
+                // 次フレームでクラスを外し、以降の移動でアニメーションさせる
+                requestAnimationFrame(() => tile.el.classList.remove("no-anim"));
+            }
+        }
+
+        function refreshTileFace(tile) {
+            tile.el.textContent = tile.val > 0 ? tile.val : "";
+            tile.el.setAttribute("data-val", tile.val);
+            tile.el.classList.toggle("tile-super", tile.val > 8192);
+        }
+
+        function createTile(r, c, val, appear) {
+            const el = document.createElement("div");
+            el.className = "tile" + (appear ? " appear" : "");
+            const tile = { id: nextTileId++, val: val, r: r, c: c, el: el };
+            refreshTileFace(tile);
+            boardElement.appendChild(el);
+            positionTile(tile, false);
+            if (appear) setTimeout(() => el.classList.remove("appear"), 300);
+            return tile;
+        }
+
+        function removeTile(tile) {
+            if (tile.el && tile.el.parentNode) tile.el.parentNode.removeChild(tile.el);
+        }
+
+        // ---- ゲーム状態 ----
+        function loadHighScore() {
+            const saved = localStorage.getItem(BEST_KEY);
+            highScore = saved ? parseInt(saved) : 0;
+            highScoreDisplay.textContent = highScore;
         }
 
         function addScore(points) {
             score += points;
             scoreDisplay.textContent = score;
-            
             if (score > highScore) {
                 highScore = score;
                 highScoreDisplay.textContent = highScore;
-                localStorage.setItem("mergeGameHighScore", highScore);
+                localStorage.setItem(BEST_KEY, highScore);
+            }
+            if (points > 0) {
+                scorePop.textContent = "+" + points;
+                scorePop.classList.remove("show");
+                void scorePop.offsetWidth; // アニメーション再起動
+                scorePop.classList.add("show");
+            }
+        }
+
+        function saveGame() {
+            const data = { values: valuesGrid(), score: score, won: won, over: isGameOver };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        }
+
+        function clearSave() {
+            localStorage.removeItem(SAVE_KEY);
+        }
+
+        function updateUndoBtn() {
+            undoBtn.disabled = !snapshot || animating;
+        }
+
+        function buildFromValues(values) {
+            // 既存タイル要素を全て破棄して作り直す
+            boardElement.querySelectorAll(".tile").forEach(el => el.remove());
+            grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (values[r][c] > 0) grid[r][c] = createTile(r, c, values[r][c], false);
+                }
             }
         }
 
         function spawnNumber() {
-            let emptyCells = [];
+            const emptyCells = [];
             for (let r = 0; r < SIZE; r++) {
                 for (let c = 0; c < SIZE; c++) {
-                    if (board[r][c] === 0) emptyCells.push({ r, c });
+                    if (grid[r][c] === null) emptyCells.push({ r, c });
                 }
             }
-            if (emptyCells.length > 0) {
-                let randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-                board[randomCell.r][randomCell.c] = Math.random() < 0.9 ? 2 : 4;
-            }
+            if (emptyCells.length === 0) return;
+            const cell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            grid[cell.r][cell.c] = createTile(cell.r, cell.c, Math.random() < 0.9 ? 2 : 4, true);
         }
 
-        function updateBoard() {
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    let tile = document.getElementById(`tile-${r}-${c}`);
-                    let val = board[r][c];
-                    tile.textContent = val > 0 ? val : "";
-                    tile.setAttribute("data-val", val);
+        // 初期化（New Game）
+        function initGame() {
+            gameOverScreen.classList.remove("active");
+            winScreen.classList.remove("active");
+            isGameOver = false;
+            won = false;
+            animating = false;
+            snapshot = null;
+            score = 0;
+            scoreDisplay.textContent = score;
+            buildFromValues(Array.from({ length: SIZE }, () => Array(SIZE).fill(0)));
+            spawnNumber();
+            spawnNumber();
+            updateUndoBtn();
+            saveGame();
+        }
+
+        // セーブデータがあれば復元、なければ新規開始
+        function startGame() {
+            loadHighScore();
+            layout();
+            let restored = false;
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data && data.values && data.values.some(row => row.some(v => v > 0))) {
+                        score = data.score || 0;
+                        won = !!data.won;
+                        isGameOver = !!data.over;
+                        scoreDisplay.textContent = score;
+                        buildFromValues(data.values);
+                        if (isGameOver) gameOverScreen.classList.add("active");
+                        restored = true;
+                    }
                 }
+            } catch (e) {
+                restored = false;
             }
+            if (!restored) initGame();
+            updateUndoBtn();
         }
 
-        function slideRow(row) {
-            let arr = row.filter(val => val !== 0); 
-            for (let i = 0; i < arr.length - 1; i++) {
-                if (arr[i] === arr[i + 1]) {
-                    arr[i] *= 2;
-                    addScore(arr[i]);
-                    arr.splice(i + 1, 1);
-                }
-            }
-            while (arr.length < SIZE) arr.push(0);
-            return arr;
-        }
-
-        function rotateLeft(matrix) {
-            let newMatrix = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    newMatrix[SIZE - 1 - c][r] = matrix[r][c];
-                }
-            }
-            return newMatrix;
-        }
-
-        function rotateRight(matrix) {
-            let newMatrix = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    newMatrix[c][SIZE - 1 - r] = matrix[r][c];
-                }
-            }
-            return newMatrix;
-        }
-
+        // ---- 移動 ----
         function move(direction) {
-            // ゲームオーバー時は操作を無効化
-            if (isGameOver) return;
+            if (isGameOver || animating) return;
+            if (winScreen.classList.contains("active")) return;
 
-            let oldBoard = JSON.stringify(board);
+            const res = computeMove(grid, direction);
+            if (!res.moved) return;
 
-            if (direction === "Right") {
-                board = rotateRight(board);
-                board = rotateRight(board);
-            } else if (direction === "Up") {
-                board = rotateLeft(board);
-            } else if (direction === "Down") {
-                board = rotateRight(board);
+            // Undo用に移動前の状態を保存
+            snapshot = { values: valuesGrid(), score: score, won: won };
+
+            animating = true;
+            updateUndoBtn();
+
+            // マージされる側のタイルは対象タイルの上に重ねて滑らせる
+            const sources = new Set(res.merges.map(m => m.source));
+            for (const m of res.moves) {
+                m.tile.r = m.toR;
+                m.tile.c = m.toC;
+                m.tile.el.style.zIndex = sources.has(m.tile) ? 10 : 1;
+                positionTile(m.tile, true);
+            }
+            grid = res.resultGrid;
+
+            setTimeout(() => finalizeMove(res), 130);
+        }
+
+        function finalizeMove(res) {
+            // マージ確定: 取り込まれるタイルを消し、対象タイルの値を更新してポップさせる
+            for (const m of res.merges) {
+                removeTile(m.source);
+                m.target.val = m.target.pendingVal;
+                delete m.target.pendingVal;
+                m.target.el.style.zIndex = 2;
+                refreshTileFace(m.target);
+                m.target.el.classList.remove("pop");
+                void m.target.el.offsetWidth;
+                m.target.el.classList.add("pop");
+                setTimeout(() => m.target.el.classList.remove("pop"), 220);
+            }
+            if (res.gained > 0) addScore(res.gained);
+
+            spawnNumber();
+
+            // 2048到達（初回のみクリア表示）
+            if (!won && grid.some(row => row.some(t => t && t.val >= 2048))) {
+                won = true;
+                winScreen.classList.add("active");
             }
 
-            for (let r = 0; r < SIZE; r++) {
-                board[r] = slideRow(board[r]);
-            }
+            checkGameOver();
+            saveGame();
+            animating = false;
+            updateUndoBtn();
+        }
 
-            if (direction === "Right") {
-                board = rotateRight(board);
-                board = rotateRight(board);
-            } else if (direction === "Up") {
-                board = rotateRight(board);
-            } else if (direction === "Down") {
-                board = rotateLeft(board);
-            }
-
-            if (oldBoard !== JSON.stringify(board)) {
-                spawnNumber();
-                updateBoard();
-                setTimeout(checkGameOver, 50);
-            }
+        function keepGoing() {
+            winScreen.classList.remove("active");
+            saveGame();
+            // クリア表示中に詰んでいた場合はここでゲームオーバーを表示
+            if (isGameOver) gameOverScreen.classList.add("active");
         }
 
         function checkGameOver() {
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    if (board[r][c] === 0) return;
-                }
-            }
-            for (let r = 0; r < SIZE; r++) {
-                for (let c = 0; c < SIZE; c++) {
-                    if (c < SIZE - 1 && board[r][c] === board[r][c + 1]) return;
-                    if (r < SIZE - 1 && board[r][c] === board[r + 1][c]) return;
-                }
-            }
-            
-            // 動かせるマスが無くなった場合の処理
+            if (hasAnyMove(valuesGrid())) return;
             isGameOver = true;
-            gameOverScreen.classList.add("active");
+            if (!winScreen.classList.contains("active")) {
+                gameOverScreen.classList.add("active");
+            }
+        }
+
+        function undoMove() {
+            if (animating || !snapshot) return;
+            const s = snapshot;
+            snapshot = null;
+            score = s.score;
+            scoreDisplay.textContent = score;
+            won = s.won;
+            isGameOver = false;
+            gameOverScreen.classList.remove("active");
+            winScreen.classList.remove("active");
+            buildFromValues(s.values);
+            updateUndoBtn();
+            saveGame();
         }
 
         window.addEventListener("keydown", (e) => {
             if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
                 e.preventDefault();
                 move(e.key.replace("Arrow", ""));
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+                e.preventDefault();
+                undoMove();
+            } else if (e.key.toLowerCase() === "u") {
+                undoMove();
             }
         });
 
         let touchStartX = 0;
         let touchStartY = 0;
-        
+
         boardElement.addEventListener("touchstart", (e) => {
             touchStartX = e.changedTouches[0].screenX;
             touchStartY = e.changedTouches[0].screenY;
@@ -380,7 +678,7 @@
             let absDx = Math.abs(dx);
             let absDy = Math.abs(dy);
 
-            if (Math.max(absDx, absDy) < 30) return; 
+            if (Math.max(absDx, absDy) < 30) return;
 
             if (absDx > absDy) {
                 move(dx > 0 ? "Right" : "Left");
@@ -389,7 +687,9 @@
             }
         }
 
-        initGame();
+        window.addEventListener("resize", layout);
+
+        startGame();
     </script>
 </body>
 </html>
